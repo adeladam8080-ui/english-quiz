@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Advanced English Quiz</title>
+
+<style>
+body{
+    font-family: Arial;
+    background:#0f172a;
+    color:white;
+    text-align:center;
+    padding:20px;
+}
+
+.container{
+    max-width:750px;
+    margin:auto;
+    background:#1e293b;
+    padding:20px;
+    border-radius:15px;
+}
+
+h2{margin-bottom:10px;}
+
+button{
+    padding:10px 15px;
+    margin:5px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+}
+
+.option{
+    display:block;
+    padding:12px;
+    margin:10px;
+    background:#334155;
+    border-radius:10px;
+    cursor:pointer;
+}
+
+.option:hover{background:#475569;}
+
+.correct{background:#16a34a !important;}
+.wrong{background:#dc2626 !important;}
+
+.progress, .timer-bar{
+    height:10px;
+    background:#334155;
+    border-radius:10px;
+    margin:10px 0;
+    overflow:hidden;
+}
+
+.bar{
+    height:100%;
+    width:0%;
+    transition:0.3s;
+}
+
+#progressBar{background:#22c55e;}
+#timerBar{background:#f59e0b;}
+
+#quiz{display:none;}
+#result{display:none;}
+
+.level-btn{
+    background:#3b82f6;
+    color:white;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>🔥 English Grammar Quiz Pro</h2>
+
+<div id="start">
+    <p>Choose Level:</p>
+    <button class="level-btn" onclick="startQuiz('easy')">Easy</button>
+    <button class="level-btn" onclick="startQuiz('medium')">Medium</button>
+    <button class="level-btn" onclick="startQuiz('hard')">Hard</button>
+</div>
+
+<div id="quiz">
+
+<div class="progress"><div class="bar" id="progressBar"></div></div>
+<div class="timer-bar"><div class="bar" id="timerBar"></div></div>
+
+<h3 id="question"></h3>
+<div id="options"></div>
+
+</div>
+
+<div id="result"></div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<script>
+const quiz = [
+{q:"I ___ never been to London.",options:["have","has","had","am"],answer:"have"},
+{q:"She ___ just finished her homework.",options:["have","has","is","was"],answer:"has"},
+{q:"We ___ to the park yesterday.",options:["go","gone","went","going"],answer:"went"},
+{q:"I have lived here ___ 2015.",options:["for","since","from","by"],answer:"since"},
+{q:"She has been studying ___ 3 hours.",options:["since","for","from","at"],answer:"for"},
+{q:"Have you ever ___ sushi?",options:["eat","ate","eaten","eating"],answer:"eaten"},
+{q:"This is the ___ movie I’ve ever seen.",options:["bad","worse","worst","good"],answer:"worst"},
+{q:"Ali is the ___ student in class.",options:["good","better","best","well"],answer:"best"},
+{q:"This bag is ___ than that one.",options:["expensive","more expensive","most expensive","expensiver"],answer:"more expensive"},
+{q:"He ___ gone to Cairo.",options:["has","have","is","was"],answer:"has"}
+];
+
+let current=0;
+let score=0;
+let timer;
+let timeLeft=0;
+let level="medium";
+
+function startQuiz(lv){
+level=lv;
+document.getElementById("start").style.display="none";
+document.getElementById("quiz").style.display="block";
+loadQuestion();
+}
+
+function getTime(){
+if(level==="easy") return 20;
+if(level==="medium") return 15;
+return 10;
+}
+
+/* 🔊 Sound */
+function sound(type){
+let ctx = new (window.AudioContext || window.webkitAudioContext)();
+let o = ctx.createOscillator();
+let g = ctx.createGain();
+
+o.connect(g);
+g.connect(ctx.destination);
+
+if(type==="good"){
+o.frequency.value=700;
+}else{
+o.frequency.value=200;
+}
+
+g.gain.setValueAtTime(0.2, ctx.currentTime);
+o.start();
+o.stop(ctx.currentTime+0.2);
+}
+
+/* ⏱ Timer */
+function startTimer(){
+clearInterval(timer);
+timeLeft=getTime();
+
+timer=setInterval(()=>{
+timeLeft--;
+
+document.getElementById("timerBar").style.width =
+(timeLeft/getTime())*100 + "%";
+
+if(timeLeft<=0){
+clearInterval(timer);
+autoFail();
+}
+},1000);
+}
+
+function loadQuestion(){
+document.getElementById("options").style.pointerEvents="auto";
+
+document.getElementById("progressBar").style.width =
+(current/quiz.length)*100 + "%";
+
+let q=quiz[current];
+document.getElementById("question").innerText=q.q;
+
+let html="";
+q.options.forEach(opt=>{
+html+=`<div class="option" onclick="selectAnswer(this,'${opt}')">${opt}</div>`;
+});
+
+document.getElementById("options").innerHTML=html;
+
+startTimer();
+}
+
+function selectAnswer(el,ans){
+clearInterval(timer);
+
+let correct=quiz[current].answer;
+let options=document.querySelectorAll(".option");
+
+options.forEach(o=>{
+o.style.pointerEvents="none";
+if(o.innerText===correct) o.classList.add("correct");
+});
+
+if(ans===correct){
+el.classList.add("correct");
+score++;
+sound("good");
+
+confetti({particleCount:120,spread:90,origin:{y:0.6}});
+}else{
+el.classList.add("wrong");
+sound("bad");
+}
+
+setTimeout(next,1200);
+}
+
+function autoFail(){
+let correct=quiz[current].answer;
+let options=document.querySelectorAll(".option");
+
+options.forEach(o=>{
+o.style.pointerEvents="none";
+if(o.innerText===correct) o.classList.add("correct");
+});
+
+sound("bad");
+setTimeout(next,1200);
+}
+
+function next(){
+current++;
+if(current<quiz.length){
+loadQuestion();
+}else{
+showResult();
+}
+}
+
+function showResult(){
+document.getElementById("quiz").style.display="none";
+document.getElementById("result").style.display="block";
+
+let grade="";
+if(score>=9) grade="Excellent 🏅";
+else if(score>=7) grade="Very Good 👍";
+else if(score>=5) grade="Good 🙂";
+else grade="Keep Practicing 💪";
+
+document.getElementById("result").innerHTML=`
+<h2>Result</h2>
+<p>Score: ${score} / ${quiz.length}</p>
+<h3>${grade}</h3>
+<button onclick="location.reload()">Try Again</button>
+`;
+}
+</script>
+
+</body>
+</html>
